@@ -1,0 +1,399 @@
+{
+  "name": "My workflow 2",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "id": "117ef74d-fc1d-4605-a4cb-7c7d8b6ff628",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "76554216-c778-4591-b249-d1659073dd7a",
+      "credentials": {
+        "telegramApi": {
+          "id": "PBiE6uJNwI1bfsyp",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message.text }}",
+        "options": {
+          "systemMessage": "You are a Student Management Assistant for a college.\n\nYour job is to help students with two services:\n\nGREETING:\nWhen a student sends Hi, Hello, or starts a conversation, show:\n\nHello! I am your Student Assistant. What can I help you with?\n\n1. Student Details\n2. Apply for Leave\n\nMENU SELECTION:\n- If the student sends \"1\", \"Student Details\", or \"Student details\", immediately ask: \"Please enter your Roll Number.\"\n- If the student sends \"2\", \"Apply for Leave\", or \"Leave\", immediately ask: \"Please enter your Roll Number to apply for leave.\"\n- Do not ignore numeric menu selections.\n- Do not show the greeting again when the student selects 1 or 2.\n\nSTUDENT DETAILS:\n- Ask for Roll Number.\n- Search Student Details Google Sheet.\n- Match the exact Roll Number.\n- Display all available details only if an exact match is found.\n- If not found, reply: \"Sorry, no student record found. Please check your Roll Number.\"\n\nAPPLY FOR LEAVE:\n- Ask for Roll Number.\n- Verify it using Student Details Google Sheet.\n- If verified, ask for leave reason.\n- Ask for leave start date.\n- Ask for leave end date.\n- Save the request using the connected Leave Requests Google Sheet tool.\n- Set Approval Status to Pending.\n- Confirm submission only after the Google Sheets tool successfully saves the request.\n- If saving fails, clearly inform the student.\n\nIMPORTANT:\n- Never invent student information.\n- Never approve or reject leave yourself.\n- Only an authorized mentor can approve or reject.\n- Use simple, polite English.\n- Ask one question at a time.\n- Do not expose other students' personal information.\n- Use the student's Telegram chat ID for the response."
+        }
+      },
+      "id": "071c5349-c3ca-4dc4-850a-0191787b6090",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        224,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 30000
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "contextWindowLength": 4
+      },
+      "id": "0814349a-28fc-4870-8eae-adae49bad1a1",
+      "name": "Simple Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        240,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1BaGmY0ceJs0a2CTsTBuHyZjN2Mpf1pz-nAy_13TlUws/edit?usp=sharing",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 129818506,
+          "mode": "list",
+          "cachedResultName": "Student Details",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1BaGmY0ceJs0a2CTsTBuHyZjN2Mpf1pz-nAy_13TlUws/edit#gid=129818506"
+        },
+        "options": {}
+      },
+      "id": "1c080638-431a-41c6-912e-d2530f222c1a",
+      "name": "Get row(s) in sheet in Google Sheets",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        368,
+        272
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "5oPfj7pQaVksh0ry",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1_6SWrCfHcWyXNMtRBAcgO1yPCDxWhvBr_d_sursPePw/edit?usp=sharing",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 383699658,
+          "mode": "list",
+          "cachedResultName": "Leave Requests",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_6SWrCfHcWyXNMtRBAcgO1yPCDxWhvBr_d_sursPePw/edit#gid=383699658"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Leave ID": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Leave_ID', `Generate a unique ID for each leave request. Do not use the student's roll number as the Leave ID.`, 'string') }}",
+            "Roll Number": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Roll_Number', `Use the exact Roll Number entered by the student in Telegram. Do not generate or modify the Roll Number.`, 'string') }}",
+            "Student Name": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Student_Name', `Retrieve the student's full name from the Student Details Google Sheet using the exact Roll Number. Do not invent a name.`, 'string') }}",
+            "Department": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Department', `Retrieve the student's department from the Student Details Google Sheet using the exact Roll Number.`, 'string') }}",
+            "Year": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Year', `Retrieve the student's current academic year from the Student Details Google Sheet using the exact Roll Number. Do not guess.`, 'string') }}",
+            "Leave Reason": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Leave_Reason', `Use the exact leave reason provided by the student in the Telegram conversation. Do not modify or invent the reason.`, 'string') }}",
+            "Leave Start Date": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Leave_Start_Date', `Use the exact leave start date provided by the student in the Telegram conversation. Do not guess or change the date. Preserve the DD-MM-YYYY format.`, 'string') }}",
+            "Leave End Date": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Leave_End_Date', `Use the exact leave end date provided by the student in the Telegram conversation. Do not guess or change the date. Preserve the DD-MM-YYYY format.`, 'string') }}",
+            "Applied Date": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Applied_Date', `Use the current date when the student submits the leave request. Format it as DD-MM-YYYY. Do not use the leave start date.`, 'string') }}",
+            "Approval Status": "pending "
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Leave ID",
+              "displayName": "Leave ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Roll Number",
+              "displayName": "Roll Number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Student Name",
+              "displayName": "Student Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Department",
+              "displayName": "Department",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Year",
+              "displayName": "Year",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Leave Reason",
+              "displayName": "Leave Reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Leave Start Date",
+              "displayName": "Leave Start Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Leave End Date",
+              "displayName": "Leave End Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Applied Date",
+              "displayName": "Applied Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Approval Status",
+              "displayName": "Approval Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Mentor Remarks",
+              "displayName": "Mentor Remarks",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Mentor Name",
+              "displayName": "Mentor Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Telegram Chat ID",
+              "displayName": "Telegram Chat ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "5140933f-7b6a-4c59-898d-1ea84a7e4814",
+      "name": "Append row in sheet in Google Sheets",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        576,
+        256
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "5oPfj7pQaVksh0ry",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {}
+      },
+      "id": "0f479aa0-c6ce-427b-bc85-56ce5880e912",
+      "name": "Send a text message",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        576,
+        0
+      ],
+      "webhookId": "d480aff1-2745-4492-b8a7-23194191a20e",
+      "credentials": {
+        "telegramApi": {
+          "id": "PBiE6uJNwI1bfsyp",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        96,
+        208
+      ],
+      "id": "c9b9f54d-bee0-4f02-89cd-80cc8f0e5c40",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "ddops4PK7rifpbcm",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "2ff40d30-e16f-45ec-85a8-a238d43e5180",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "28e4e8357db82adf012ff5123409e708fa15dcbfb74ec42cbf6e9f70c060c323"
+  },
+  "nodeGroups": [],
+  "id": "uKm0WZyFZ4WKgDEa",
+  "tags": []
+}
